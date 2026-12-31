@@ -47,6 +47,19 @@ export function pickSheet(file: string, sheets: Sheet[], index: number, kind: Ki
   return { file, sheets, index, map: autoMap(sheets[index], kind) }
 }
 
+// Pair only an unambiguous, named companion sheet from the same workbook.
+export function pairedSheet(source: Source, kind:'products'|'quotes'): Source | undefined {
+  const named = kind === 'products' ? /^(店铺商品表?|products)$/i : /^(供应商报价|供应商价表|供应商报价表|supplier|quote[s]?)$/i
+  const eligible = source.sheets.filter((s,i) => {
+    if (i === source.index || !named.test(s.title.trim())) return false
+    const map = autoMap(s,kind)
+    return required[kind].every(key=>map[key]!=null)
+  })
+  if (eligible.length === 1) {
+    return pickSheet(source.file,source.sheets,source.sheets.indexOf(eligible[0]),kind)
+  }
+}
+
 type RawLine = { line: number; values: string[] }
 function makeSheet(title: string, raw: RawLine[]): Sheet | undefined {
   const rows = raw.filter(r => r.values.some(v => v !== ''))

@@ -1,19 +1,30 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { AlertTriangle, ArrowDown, ArrowUp, Check, CheckCheck, ChevronDown, ChevronLeft, ChevronRight,
-  CircleCheck, CircleHelp, ClipboardCheck, Clock3, Download, FileSpreadsheet, ListFilter, PackageSearch,
-  Pencil, Search, ShieldCheck, Store, Target, Upload, X } from 'lucide-react'
+  CircleCheck, CircleHelp, Clock3, Download, FileSpreadsheet, ListFilter, PackageSearch,
+  Info as InfoIcon, Pencil, Search, Store, Target, Upload, X } from 'lucide-react'
 import { type Batch, type Decision, type Row, type Status, review, statusLabels } from './pricing.ts'
 import { Badge, Modal, money, percent, Thumb } from './common.tsx'
 import { example } from './demo.ts'
 import { Detail } from './Detail.tsx'
-import { ImportDialog } from './Import.tsx'
+import { ImportPage } from './Import.tsx'
 import { CheckPage, ExportDialog, Guide, SettingsDialog } from './Panels.tsx'
 import '@fontsource-variable/inter/wght.css'
 import './style.css'
+import { FeedbackLink, Home, Wordmark } from './Home.tsx'
+import './workspace.css'
 
 type Filter = 'all' | Status
-type SheetDialog = 'import'|'export'|'settings'|'help'|'bulk'|null
+type SheetDialog = 'export'|'settings'|'help'|'bulk'|null
+type Page = 'start'|'review'|'verify'|'home'
+function getPage(): Page {
+  switch(location.hash) {
+    case '#start': return 'start'
+    case '#review': return 'review'
+    case '#verify': return 'verify'
+    default: return 'home'
+  }
+}
 const filters = Object.keys(statusLabels) as Status[]
 const perPage = 10
 const rowId = (r: Row) => r.quote.line
@@ -25,7 +36,12 @@ const buckets = [
 
 function App() {
   const [batch,setBatch]=useState<Batch>(example)
-  const [page,setPage]=useState<'review'|'verify'>('review')
+  const [page,setPage]=useState<Page>(getPage)
+  const [anchor,setAnchor]=useState(location.hash)
+  const [savedBatch,setSavedBatch]=useState<Batch>()
+  const [reviewStarted,setReviewStarted]=useState(getPage()==='review')
+  const [checkCurrent,setCheckCurrent]=useState(false)
+  const [guideOpen,setGuideOpen]=useState(true)
   const [dialog,setDialog]=useState<SheetDialog>(null)
   const [selected,setSelected]=useState(2)
   const [query,setQuery]=useState('')
@@ -70,11 +86,11 @@ function App() {
     return ()=>window.removeEventListener('keydown',escape)
   },[drawer])
   useEffect(()=>{
-    if (batch.demo) return
+    if (batch.demo && !savedBatch) return
     function guard(event:BeforeUnloadEvent) { event.preventDefault(); event.returnValue=true }
     window.addEventListener('beforeunload',guard)
     return ()=>window.removeEventListener('beforeunload',guard)
-  },[batch.demo])
+  },[batch.demo,savedBatch])
   function selectFilter(next:Filter, search=query) {
     setFilter(next)
     setQuery(search)
@@ -83,15 +99,31 @@ function App() {
     setChecked([])
     setDrawer(false)
   }
-  function load(next:Batch) {
+  function load(next:Batch, line?:number, step=0) {
+    if (!next.demo) setSavedBatch(undefined)
+    else if (!batch.demo) setSavedBatch(batch)
     setBatch(next)
-    setPage('review')
+    setGuideOpen(true)
+    setReviewStarted(true)
+    switchPage(step===3?'verify':'review',step===3)
     selectFilter('all','')
     setVersion(n=>n+1)
     setPrevious(undefined)
-    setDialog(null)
+    setDialog(step===2?'export':null)
+    if (line) {
+      setSelected(line)
+      setDrawer(window.matchMedia('(max-width: 1040px)').matches)
+    }
     setToast('')
     window.scrollTo(0,0)
+  }
+  function demo(margin=45,line?:number,step=0) {
+    const data=example()
+    if (margin!==data.settings.margin) {
+      data.settings.margin=margin
+      data.decisions={}
+    }
+    load(data,line,step)
   }
   function go(i:number,open=false) {
     if (i<0 || i>=visible.length) return
@@ -142,35 +174,77 @@ function App() {
     setPrevious(undefined)
     setToast('')
   }
-  function switchPage(view:'review'|'verify') {
+  function switchPage(view:Page, useCurrent=false) {
+    setCheckCurrent(useCurrent)
+    if (view==='review') setReviewStarted(true)
     setPage(view)
+    if(location.hash!=='#'+view) history.pushState(null,'','#'+view)
+    setAnchor(location.hash)
     setDrawer(false)
+    setDialog(null)
     setToast('')
     window.scrollTo(0,0)
   }
+  function resume() {
+    if (savedBatch) load(savedBatch)
+    else switchPage(reviewStarted?'review':'start')
+  }
+  useEffect(()=>{
+    function navigate() {
+      setAnchor(location.hash)
+      const nextPage=getPage()
+      setPage(nextPage)
+      if (nextPage==='review') setReviewStarted(true)
+      setDialog(null)
+      setToast('')
+      setDrawer(false)
+      setCheckCurrent(false)
+    }
+    window.addEventListener('hashchange',navigate)
+    return ()=>window.removeEventListener('hashchange',navigate)
+  },[])
+  useLayoutEffect(()=>{
+    const titles = {home:'Shopify 店铺调价助手',start:'导入调价批次',review:'调价工作台',verify:'价格回查'}
+    document.title='SkuFold 价序 · '+titles[page]
+    if (page==='home' && anchor && anchor!=='#home') {
+      document.getElementById(anchor.slice(1))?.scrollIntoView({block:'start'})
+    } else window.scrollTo(0,0)
+  },[page,anchor])
 
-  return <>
+  if (page==='home') return <Home resume={reviewStarted}
+    openWorkspace={resume} viewDemo={demo} start={()=>switchPage('start')}/>
+
+  return <div className="app-shell">
     <header className="site-head">
       <div className="wrap topbar">
-        <button className="brand" aria-label="SkuFold 调价工作台" onClick={()=>switchPage('review')}>
-          <img src="./brand.png" alt=""/>SkuFold
-        </button>
-        <nav>
-          <button aria-current={page==='review'?'page':undefined} onClick={()=>switchPage('review')}>
-            <ClipboardCheck/>调价复核
+        <Wordmark/>
+        <nav aria-label="批次流程">
+          <button aria-current={page==='start'?'step':undefined} onClick={()=>switchPage('start')}>
+            <span>1</span>导入表格
           </button>
-          <button aria-current={page==='verify'?'page':undefined} onClick={()=>switchPage('verify')}>
-            <PackageSearch/>价格回查
+          <ChevronRight size={14}/>
+          <button aria-current={page==='review' && dialog!=='export'?'step':undefined}
+            disabled={page==='start' && !reviewStarted}
+            onClick={()=>switchPage('review')}><span>2</span>复核售价</button>
+          <ChevronRight size={14}/>
+          <button aria-current={dialog==='export'?'step':undefined} disabled={!reviewStarted} onClick={()=>setDialog('export')}>
+            <span>3</span>审批导出
+          </button>
+          <ChevronRight size={14}/>
+          <button aria-current={page==='verify' && dialog!=='export'?'step':undefined} onClick={()=>switchPage('verify')}>
+            <span>4</span>价格回查
           </button>
         </nav>
         <div className="top-end">
-          <span className="inline privacy" title="表格数据在本机处理，刷新前请导出结果"><ShieldCheck size={16}/>本地处理</span>
+          <FeedbackLink/>
           <button className="inline help" onClick={()=>setDialog('help')}><CircleHelp size={17}/>使用指南</button>
         </div>
       </div>
     </header>
     <main className="wrap">
-      {page==='verify' && <CheckPage key={version} rows={rows} demo={batch.demo}/>}
+      {page==='start' && <ImportPage current={savedBatch ?? batch} onLoad={load} onDemo={()=>demo()} resume={reviewStarted?resume:undefined}/>}
+      {page==='verify' && <CheckPage key={version} rows={rows} demo={batch.demo} useCurrent={checkCurrent}
+        exit={()=>{setReviewStarted(true);switchPage('review')}} finish={()=>switchPage('start')}/>}
       {page==='review' && <>
         <div className="heading">
           <div className="heading-text">
@@ -181,10 +255,18 @@ function App() {
             </div>
           </div>
           <div className="buttons">
-            <button className="btn" onClick={()=>setDialog('import')}><Upload/>导入文件</button>
+            {savedBatch && <button className="btn" onClick={resume}>返回我的批次</button>}
+            <button className="btn" onClick={()=>switchPage('start')}><Upload/>{batch.demo?'导入我的表格':'新建批次'}</button>
             <button className="btn primary" onClick={()=>setDialog('export')}><Download/>导出结果</button>
           </div>
         </div>
+        {guideOpen && <div className="workspace-tip">
+          <InfoIcon size={17}/>
+          <p>{batch.demo ? '试用示例：选择商品查看进价变化，核实后批准或跳过，再导出 Excel。' :
+            '已读入 '+rows.length+' 条报价，其中 '+counts.check+' 条需核实。请先检查包装、促销和货号冲突。'}</p>
+          {counts.check>0 && <button className="text-btn" onClick={()=>selectFilter('check','')}>查看需核实项</button>}
+          <button className="icon" onClick={()=>setGuideOpen(false)} aria-label="关闭批次提示"><X size={16}/></button>
+        </div>}
         <div className="summary-grid">
           {buckets.map(({id,icon:Icon})=>
             <button key={id} className={'metric '+id} aria-pressed={filter===id} onClick={()=>selectFilter(filter===id?'all':id,'')}>
@@ -275,12 +357,11 @@ function App() {
         </div>
       </>}
     </main>
-    {dialog==='import' && <ImportDialog current={batch} close={close} onLoad={load}/>}
     {dialog==='settings' && <SettingsDialog settings={batch.settings} close={close} save={settings=>{
       setBatch({...batch,settings}); selectFilter('all',''); setPrevious(undefined);close();notify('已更新定价规则')
     }}/>}
-    {dialog==='help' && <Guide close={close} reset={()=>load(example())}/>}
-    {dialog==='export' && <ExportDialog batch={batch} rows={rows} close={close} notify={s=>{setPrevious(undefined);notify(s)}}/>}
+    {dialog==='help' && <Guide close={close} reset={()=>demo()}/>}
+    {dialog==='export' && <ExportDialog batch={batch} rows={rows} close={close} onVerify={()=>switchPage('verify',true)}/>}
     {dialog==='bulk' && <Modal title={'批准 '+currentChecks.length+' 项建议售价'} onClose={close}>
       <div className="bulk-review">{displayed.filter(r=>currentChecks.includes(rowId(r))).map(r=>
         <div className="between" key={rowId(r)}><span>{r.product?.title}<small> · {r.quote.sku}</small></span>
@@ -291,7 +372,7 @@ function App() {
     </Modal>}
     {toast && <div role="status" className="toast"><Check size={16}/>{toast}{previous && <button onClick={undo}>撤销</button>}
       <button onClick={()=>setToast('')} aria-label="关闭提示"><X size={15}/></button></div>}
-  </>
+  </div>
 }
 
 createRoot(document.getElementById('root')!).render(<App/>)

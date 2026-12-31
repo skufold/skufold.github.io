@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { example } from '../src/demo.ts'
 import { approvedUpdates, defaults, reconcile, review, targetPrice, type Quote } from '../src/pricing.ts'
-import { createFile, detailTables, parseRows, pickSheet, readSource, updateTable } from '../src/sheets.ts'
+import { createFile, detailTables, pairedSheet, parseRows, pickSheet, readSource, updateTable } from '../src/sheets.ts'
 
 function file(name: string, contents: string | ArrayBuffer) {
   return new File([contents],name)
@@ -110,6 +110,11 @@ test('one Excel workbook can supply both data sets and formula-like text stays l
   assert.equal(parseRows(source,'quotes','CNY')[0].total,60)
   const store=pickSheet('双表.xlsx',source.sheets,0,'products')
   assert.equal(parseRows(store,'products','CNY')[0].title,'=1+2')
+  assert.equal(pairedSheet(store,'quotes')?.index,1)
+  assert.equal(pairedSheet(source,'products')?.index,0)
+  assert.equal(pairedSheet({...store,sheets:[store.sheets[0]]},'quotes'),undefined)
+  const duplicate={...store.sheets[1],title:'供应商价表'}
+  assert.equal(pairedSheet({...store,sheets:[...store.sheets,duplicate]},'quotes'),undefined)
 })
 
 test('discrepancies distinguish missing, duplicate, reassigned, and wrong-price variants',()=>{

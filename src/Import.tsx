@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react'
-import { CheckCircle2, ChevronDown, Download, FileSpreadsheet, Info, LoaderCircle, ShieldCheck, UploadCloud, X } from 'lucide-react'
+import { ArrowRight, CheckCircle2, ChevronDown, CirclePlay, Download, FileSpreadsheet, Info, LoaderCircle, ShieldCheck, UploadCloud, X } from 'lucide-react'
 import { example } from './demo.ts'
-import { columns, download, fields, parseRows, pickSheet, readSource, required, type Kind, type Source } from './sheets.ts'
+import { columns, download, fields, pairedSheet, parseRows, pickSheet, readSource, required, type Kind, type Source } from './sheets.ts'
 import { currencies, roundingLabels, type Batch, type Currency, type Rounding, type Settings } from './pricing.ts'
-import { ErrorNote, message, Modal } from './common.tsx'
+import { ErrorNote, message } from './common.tsx'
 
 type FilePaneProps = {
   kind: Kind; label: string; hint: string; source?: Source; onChange: (source?: Source) => void
@@ -99,12 +99,39 @@ async function template() {
   ],'SkuFold-导入模板')
 }
 
-export function ImportDialog({current, onLoad, close}: {current:Batch; onLoad:(v:Batch)=>void; close:()=>void}) {
+export function TemplateButton() {
+  const [saving,setSaving] = useState(false)
+  const [error,setError] = useState('')
+  async function save() {
+    setSaving(true)
+    setError('')
+    try { await template() } catch(err) { setError(message(err)) } finally { setSaving(false) }
+  }
+  return <div className="template-action">
+    <button className="text-btn" disabled={saving} onClick={save}>
+      {saving?<LoaderCircle className="spin" size={16}/>:<Download size={16}/>}{saving?'正在生成…':'下载双表模板'}
+    </button>
+    <ErrorNote error={error}/>
+  </div>
+}
+
+export function ImportPage({current, onLoad, onDemo, resume}: {
+  current:Batch; onLoad:(v:Batch)=>void; onDemo:()=>void; resume?:()=>void
+}) {
   const [store,setStore] = useState<Source>()
   const [supply,setSupply] = useState<Source>()
   const [settings,setSettings] = useState(current.settings)
   const [error,setError] = useState('')
-  const [saving,setSaving] = useState(false)
+  function attachStore(data?:Source) {
+    setStore(data)
+    setError('')
+    if (data && !supply) setSupply(pairedSheet(data,'quotes'))
+  }
+  function attachSupply(data?:Source) {
+    setSupply(data)
+    setError('')
+    if (data && !store) setStore(pairedSheet(data,'products'))
+  }
   const sameSource = !!(store && supply && store.file === supply.file &&
     store.sheets[store.index].title === supply.sheets[supply.index].title &&
     JSON.stringify(store.sheets[store.index].rows) === JSON.stringify(supply.sheets[supply.index].rows))
@@ -116,29 +143,35 @@ export function ImportDialog({current, onLoad, close}: {current:Batch; onLoad:(v
       onLoad({products,quotes,settings,decisions:{},name:store.file,source:supply.file,demo:false})
     } catch (err) { setError(message(err)) }
   }
-  return <Modal title="导入调价批次" onClose={close} wide>
+  return <div className="import-page">
+    <div className="heading"><div><h1>导入调价批次</h1><p>选择店铺商品表和供应商价表，按 SKU 核对新旧价格。</p></div>
+      <button className="btn" onClick={onDemo}><CirclePlay/>先体验示例</button>
+    </div>
+    <section className="panel import-panel">
     <div className="between intro">
-      <div className="inline muted"><ShieldCheck size={16}/>文件在当前浏览器解析，仅本次页面有效。</div>
-      <button className="text-btn" disabled={saving} onClick={async()=>{
-        setSaving(true)
-        try { await template() } catch(err) { setError(message(err)) } finally { setSaving(false) }
-      }}><Download size={15}/>下载双表模板</button>
+      <h2>准备两份数据</h2>
+      <TemplateButton/>
     </div>
     <div className="files">
-      <FilePane kind="products" label="店铺商品表" hint="至少包含 SKU、当前售价。建议保留两个 ID。" source={store} onChange={s=>{setStore(s);setError('')}}/>
-      <FilePane kind="quotes" label="供应商价表" hint="至少包含 SKU、报价。整包报价请填写每包件数。" source={supply} onChange={s=>{setSupply(s);setError('')}}/>
+      <FilePane kind="products" label="店铺商品表" hint="至少包含 SKU、当前售价。建议保留两个 ID。" source={store} onChange={attachStore}/>
+      <FilePane kind="quotes" label="供应商价表" hint="至少包含 SKU、报价。整包报价请填写每包件数。" source={supply} onChange={attachSupply}/>
     </div>
     {sameSource && <ErrorNote error="两份数据指向相同的工作表，请分别选择店铺商品和供应商报价。"/>}
-    <p className="muted file-note">首行填写列名，同一工作簿可选两次。SKU 和 ID 请设为文本，按统一币种、税费口径导入。每张表最多 10,000 行。</p>
+    {store && supply && store.sheets === supply.sheets && !sameSource && <div className="notice ok"><CheckCircle2 size={16}/>已从同一工作簿读取两张表。可在上方切换工作表，检查列对应关系。</div>}
+    <p className="muted file-note">使用双表模板时选一次文件即可。首行填写列名，SKU 和 ID 请设为文本，每张表最多 10,000 行。</p>
+    <h2 className="rule-title">设置定价规则</h2>
     <Rules settings={settings} setSettings={setSettings} currency/>
+    <p className="muted file-note">建议售价 = 单件新进价 ÷（1 − 目标毛利率）。两份表的币种和税费口径应保持一致。</p>
     {!validMargin(settings.margin) && <ErrorNote error="请输入 0 到 95 之间的毛利率，最多两位小数。"/>}
     {!current.demo && <div className="notice warn"><Info size={16}/>开始新批次会替换当前内容，请先导出需要保留的结果。</div>}
     <ErrorNote error={error}/>
     <div className="modal-actions">
-      <button className="btn" onClick={close}>取消</button>
+      <span className="inline muted"><ShieldCheck size={16}/>文件仅在本机处理</span>
+      {resume && <button className="btn" onClick={resume}>返回当前批次</button>}
       <button className="btn primary" onClick={load} disabled={!store || !supply || sameSource || !validMargin(settings.margin)}>
-        <CheckCircle2 size={16}/>开始复核
+        开始复核<ArrowRight size={16}/>
       </button>
     </div>
-  </Modal>
+    </section>
+  </div>
 }

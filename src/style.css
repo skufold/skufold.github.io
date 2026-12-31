@@ -9,7 +9,7 @@
 }
 * { box-sizing:border-box }
 body,h1,h2,h3,p { margin:0 }
-body { min-width:320px }
+body { min-width:300px }
 button, input, select { color:inherit; font:inherit }
 button,select { cursor:pointer }
 button { border:0; background:none; padding:0; line-height:1.45; transition:color .16s,background .16s,border-color .16s,box-shadow .16s }

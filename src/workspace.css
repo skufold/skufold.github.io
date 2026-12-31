@@ -1,0 +1,106 @@
+.app-shell { min-height:100vh; background:linear-gradient(180deg,#f3f2fc 0,#f6f7fa 370px) }
+.app-shell .topbar { height:72px;justify-content:space-between;gap:24px }
+.app-shell .top-end { margin:0;gap:17px }
+.feedback-link {gap:7px}
+.app-shell .help {padding-left:17px}
+.app-shell nav {margin:0;gap:clamp(8px,1.45vw,22px)}
+.app-shell nav>svg {color:#c3c3d1; width:14px}
+.app-shell nav button {font-weight:540;gap:7px;padding:0;white-space:nowrap}
+.app-shell nav button:disabled {color:#777990}
+.app-shell nav button>span {display:grid;place-items:center;border-radius:50%;font-size:12px;font-weight:620;background:#f1f2f6;width:22px;height:22px}
+.app-shell nav button[aria-current] span {background:var(--accent);color:white}
+.app-shell .brand {text-decoration:none}
+.app-shell .brand:hover {color:var(--accent)}
+.workspace-tip {display:flex;align-items:center;gap:10px;padding:10px 14px 10px 17px;background:#ebe9ff;
+  border:1px solid #dfdcfb;color:#514886;border-radius:11px;font-size:13px;margin:-4px 0 19px}
+.workspace-tip>svg {flex:none;color:#6859da}
+.workspace-tip p {flex:1}
+.workspace-tip button {flex:none}
+.workspace-tip .icon {color:#776fc3}
+.app-shell .heading {margin:29px 0 22px}
+.app-shell .heading .buttons {flex-wrap:wrap}
+.app-shell .brand:focus-visible {outline-color:#bcb5ff}
+.import-page,.app-shell .check-page {width:min(990px,100%);margin:0 auto}
+.import-page .heading,.app-shell .check-page .heading {margin-top:42px;margin-bottom:25px}
+.import-panel,.app-shell .compare-upload {padding:clamp(20px,2.6vw,34px)}
+.import-panel h2 {font-size:18px}
+.import-panel .files,.app-shell .compare-upload .files {gap:24px}
+.import-panel .rule-title {border-top:1px solid var(--border); margin-top:23px; padding-top:23px; margin-bottom:17px}
+.import-panel .intro {margin-bottom:23px}
+.app-shell .file-pane .muted {font-size:13px;margin-bottom:13px}
+.app-shell .dropzone {min-height:164px;background:#fafafe;border-color:#c2bfee;gap:7px;padding:25px 12px}
+.app-shell .dropzone:hover,.app-shell .dropzone.over {background:#f1f0ff;border-color:var(--accent)}
+.app-shell .dropzone svg {width:43px;height:43px;padding:10px;background:#ebe9ff;border-radius:12px;margin-bottom:4px}
+.app-shell .dropzone strong {font-size:14px}
+.app-shell .file-ready {padding:16px;margin-top:14px}
+.app-shell .mapping-list {border:1px solid var(--border);border-radius:9px;padding:8px 13px;background:#fdfdff}
+.app-shell .mapping-list[open] {padding-bottom:14px}
+.app-shell .mapping {font-size:13px}
+.app-shell .mapping select {font-size:13px}
+.app-shell .import-page .file-note {margin-top:14px;font-size:13px}
+.app-shell .import-page .field,.app-shell .import-page .rule-inputs select {height:44px}
+.app-shell .import-page .rule-inputs {gap:20px}
+.import-panel .modal-actions {padding-top:22px}
+.import-panel .modal-actions .muted {margin-right:auto}
+.import-panel .modal-actions .muted svg,.app-shell .check-controls .muted svg {color:var(--green)}
+.import-panel .modal-actions .primary {padding-inline:22px}
+.app-shell .heading p {font-size:14px}
+.app-shell .panel {border-radius:15px}
+.app-shell .selected-source {min-height:96px}
+.app-shell .compare-upload .file-pane .file-ready+.mapping-list {margin-top:12px}
+.app-shell .check-finish {margin-top:22px}
+.app-shell .recheck .notice {margin:0 0 16px}
+.app-shell .export-success {display:grid;justify-items:center;gap:11px;color:var(--green);text-align:center;padding:9px 15px 7px}
+.export-success h3 {font-size:18px;color:var(--ink)}
+.export-success p {color:var(--sub)}
+.app-shell .detail-buttons {background:white;position:sticky;bottom:0;z-index:1;padding:10px 0 12px;margin-top:8px;box-shadow:0 -10px 14px -9px #ffffff}
+.app-shell .source-note {margin-top:0}
+.app-shell .selected .item strong {color:#4433b4}
+.app-shell .check-controls .muted {min-width:0;flex:1}
+.app-shell .mapping-list summary::marker {content:''}
+.spin {animation:spin .9s linear infinite}
+@keyframes spin { to {transform:rotate(360deg)} }
+@media(max-width:1100px) {
+  .app-shell .feedback-link {display:none}
+  .app-shell .help {padding-left:0;border:none}
+  .app-shell .topbar {gap:13px}
+  .app-shell nav {gap:10px}
+  .app-shell nav button {font-size:13px}
+  .app-shell .brand {font-size:21px}
+}
+@media(max-width:880px) {
+  .app-shell .topbar {height:auto;display:grid;grid-template-columns:1fr auto;padding-top:14px;gap:5px}
+  .app-shell .top-end {margin-left:auto}
+  .app-shell .feedback-link {display:flex}
+  .app-shell nav {grid-row:2;grid-column:1/-1;height:47px;justify-content:space-between;gap:7px}
+  .app-shell nav button {font-size:14px}
+  .app-shell .heading {margin:23px 0 17px}
+}
+@media(max-width:610px) {
+  .app-shell .top-end {gap:11px;font-size:12px}
+  .app-shell nav button {font-size:12.5px;gap:4px}
+  .app-shell nav button span {width:18px;height:18px;font-size:10px}
+  .app-shell nav>svg {display:none}
+  .app-shell .import-panel,.app-shell .compare-upload {padding:17px}
+  .app-shell .import-page .heading,.app-shell .check-page .heading {gap:10px}
+  .app-shell .dropzone {min-height:125px;padding:15px 6px}
+  .app-shell .dropzone svg {width:35px;height:35px;padding:7px;margin:0}
+  .app-shell .file-pane .muted,.app-shell .import-page .file-note {font-size:12px}
+  .app-shell .import-page .rule-inputs {gap:12px}
+  .app-shell .import-panel .intro {margin-bottom:16px}
+  .app-shell .import-panel .modal-actions .muted {width:100%;justify-content:center}
+  .app-shell .import-panel .modal-actions {flex-wrap:wrap;padding-top:14px;gap:10px}
+  .app-shell .import-panel .modal-actions button {flex:1}
+  .app-shell .workspace-tip {display:grid;grid-template-columns:17px 1fr auto;gap:4px 9px;align-items:start;margin:0 0 14px;padding:10px 12px}
+  .workspace-tip>svg {margin-top:3px}
+  .workspace-tip .text-btn {grid-column:2;grid-row:2;justify-self:start}
+  .workspace-tip .icon {grid-row:1;grid-column:3}
+  .app-shell .check-controls .muted {flex-basis:100%}
+  .app-shell .buttons .btn {padding-inline:10px}
+  .app-shell .heading .buttons {gap:7px}
+  .app-shell .heading .buttons .btn:first-child:nth-last-child(3) {flex-basis:100%}
+}
+@media(max-width:365px) {
+  .app-shell nav button span {display:none}
+  .app-shell .feedback-link {display:none}
+}
